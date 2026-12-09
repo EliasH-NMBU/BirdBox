@@ -26,21 +26,79 @@ Everything shares one ground.
 
 ```
 12 V supply ─► buck module ── 5 V ─┬─► ESP32 5V (VIN) pin
-                                   ├─► DFPlayer VCC
+                                   ├─► DFPlayer VCC (pin 1)
                                    ├─► HC-SR04 VCC
                                    └─► speaker 5 V input (optional, see Power)
 ```
 
 | From | To | Notes |
 |---|---|---|
-| HC-SR04 Trig | ESP32 GPIO 5 | 3.3 V is enough to trigger it |
-| HC-SR04 Echo | ESP32 GPIO 18 **through a divider** | Echo is 1 kΩ to GPIO 18, then 2 kΩ from GPIO 18 to GND. The ESP32 is not 5 V tolerant. |
-| DFPlayer TX | ESP32 GPIO 16 (RX2) | |
-| DFPlayer RX | ESP32 GPIO 17 (TX2) **through 1 kΩ** | reduces noise and odd behaviour |
-| DFPlayer BUSY | ESP32 GPIO 4 | LOW while playing |
-| DFPlayer DAC_L | jack tip | line-level audio |
-| DFPlayer DAC_R | jack ring | |
-| DFPlayer GND | jack sleeve | |
+| ESP32 VIN | buck module 5 V | powers the board |
+| ESP32 GND | buck module GND | the shared ground |
+| HC-SR04 Echo | ESP32 D34 (GPIO 34) **through a divider** | Echo to 1 kΩ to D34, then 2 kΩ from D34 to GND. The ESP32 is not 5 V tolerant. |
+| DFPlayer TX (pin 3) | ESP32 D35 (GPIO 35) | |
+| DFPlayer BUSY (pin 16) | ESP32 D32 (GPIO 32) | LOW while playing |
+| HC-SR04 Trig | ESP32 D33 (GPIO 33) | 3.3 V is enough to trigger it |
+| DFPlayer RX (pin 2) | ESP32 D25 (GPIO 25) **through 1 kΩ** | reduces noise and odd behaviour |
+| DFPlayer DAC_L (pin 5) | jack tip | line-level audio |
+| DFPlayer DAC_R (pin 4) | jack ring | |
+| DFPlayer GND (pin 7) | jack sleeve | |
+
+### ESP32 pins
+
+All connections are on one side of the ESP32 DevKit: the side that starts with EN, VP, VN and
+ends with GND and VIN. Pins are used in order from the top. The input-only pins D34 and D35 take
+the two signals coming in.
+
+```
+   EN
+   VP   (GPIO 36)   not used: input-only, can glitch
+   VN   (GPIO 39)   not used: input-only, can glitch
+   D34  ◄── HC-SR04 Echo (through divider)
+   D35  ◄── DFPlayer TX
+   D32  ◄── DFPlayer BUSY
+   D33  ──► HC-SR04 Trig
+   D25  ──► 1 kΩ ──► DFPlayer RX
+   D26
+   D27
+   D14              not used: toggles during boot
+   D12              not used: boot strapping pin
+   D13
+   GND  ─── shared ground
+   VIN  ◄── 5 V from the buck module
+```
+
+This is the 30-pin DevKit, where VIN and GND are at the bottom of this side. The 38-pin
+DevKitC has the same order with a few extra pins: 3V3 above EN, and D2, D3 and CMD between D13
+and the last pin, which is labelled 5V instead of VIN. Leave D2, D3 and CMD unconnected, because
+the board's flash memory uses them.
+
+### DFPlayer Mini pins
+
+Most DFPlayer boards, including the MP3-TF-16P V3.0 clones, have no pin labels. Look at the side
+with the microSD slot and turn the board so the slot is at the bottom (the card goes in from the
+bottom edge) and the small parts and the LED are along the top. Pin 1 (VCC) is then top left,
+usually a square pad:
+
+```
+              ┌─ LED, small parts ───┐
+   1  VCC   ──┤ ■                  o ├──  BUSY    16
+   2  RX    ──┤ o                  o ├──  USB-    15
+   3  TX    ──┤ o   ┌──────────┐   o ├──  USB+    14
+   4  DAC_R ──┤ o   │          │   o ├──  ADKEY2  13
+   5  DAC_L ──┤ o   │  microSD │   o ├──  ADKEY1  12
+   6  SPK1  ──┤ o   │   slot   │   o ├──  IO2     11
+   7  GND   ──┤ o   │          │   o ├──  GND     10
+   8  SPK2  ──┤ o   └──────────┘   o ├──  IO1      9
+              └──────────────────────┘
+```
+
+Check the orientation with a multimeter before powering it. In continuity mode, the two GND pins
+(7 and 10, second row from the bottom) beep against each other and against the metal shell of the
+SD slot. If the beeping pair is in the second row from the top instead, the board is upside down.
+Swapping VCC and GND destroys the module.
+
+BirdBox uses pins 1 (VCC), 2 (RX), 3 (TX), 4 (DAC_R), 5 (DAC_L), 7 (GND) and 16 (BUSY).
 
 Use the DFPlayer's **DAC_L / DAC_R** pins, not SPK1/SPK2. SPK1/SPK2 come from the DFPlayer's
 own 3 W amplifier, made for a bare speaker; the Würth speaker has its own amplifier and expects

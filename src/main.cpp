@@ -52,7 +52,7 @@ int pickTrack() {
     return track;
 }
 
-bool busyPinSaysPlaying() { return digitalRead(PIN_DF_BUSY) == LOW; }
+bool busyPinSaysPlaying() { return digitalRead(PIN_BUSY) == LOW; }
 
 void startSong() {
     int track = pickTrack();
@@ -76,7 +76,7 @@ void setup() {
     Serial.begin(115200);
     pinMode(PIN_TRIG, OUTPUT);
     pinMode(PIN_ECHO, INPUT);
-    pinMode(PIN_DF_BUSY, INPUT_PULLUP);
+    pinMode(PIN_BUSY, INPUT_PULLUP);
     randomSeed(esp_random());
 
     dfSerial.begin(9600, SERIAL_8N1, PIN_DF_RX, PIN_DF_TX);
