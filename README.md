@@ -102,8 +102,30 @@ BirdBox uses pins 1 (VCC), 2 (RX), 3 (TX), 4 (DAC_R), 5 (DAC_L), 7 (GND) and 16 
 
 Use the DFPlayer's **DAC_L / DAC_R** pins, not SPK1/SPK2. SPK1/SPK2 come from the DFPlayer's
 own 3 W amplifier, made for a bare speaker; the Würth speaker has its own amplifier and expects
-line level on its aux input. The pin layout of PJ-392A jacks varies between sellers, so find the
-tip, ring and sleeve lugs with a multimeter before soldering.
+line level on its aux input.
+
+### Finding the jack's lugs
+
+The lug layout of PJ-392A jacks varies between sellers, so find out which lug is which before
+soldering. You need a multimeter and any 3.5 mm stereo plug (a headphone or aux cable):
+
+1. Push the plug fully into the jack.
+2. Set the multimeter to continuity (the beep mode).
+3. Hold one probe on a part of the plug and touch the other to each lug in turn:
+
+   | Part of the plug | Signal | Connect to |
+   |---|---|---|
+   | Tip, the very end | left | DFPlayer DAC_L (pin 5) |
+   | Ring, the band behind the tip | right | DFPlayer DAC_R (pin 4) |
+   | Sleeve, the long part nearest the cable | ground | GND |
+
+   On a cable with a plug at both ends, you can probe the *other* plug instead: tip to tip, ring
+   to ring, sleeve to sleeve.
+
+4. Mark each lug with a pen.
+
+If a lug beeps against the tip or ring only with the plug *out*, it is a switch contact (used
+to detect a plug). Leave it unconnected.
 
 ## Power
 
