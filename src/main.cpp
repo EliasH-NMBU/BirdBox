@@ -1,6 +1,7 @@
 // BirdBox: plays a random bird song when someone comes close.
 // HC-SR04 measures distance, a DFPlayer Mini plays MP3s from microSD into a powered speaker.
 #include <Arduino.h>
+#include <SoftwareSerial.h>
 #include <DFRobotDFPlayerMini.h>
 
 #include "config.h"
@@ -8,7 +9,7 @@
 namespace {
 
 DFRobotDFPlayerMini player;
-HardwareSerial dfSerial(2);
+SoftwareSerial dfSerial(PIN_DF_RX, PIN_DF_TX);
 
 int trackCount = TRACK_COUNT_FALLBACK;
 int lastTrack = 0;
@@ -37,9 +38,9 @@ long readDistanceFiltered() {
         value = readDistanceCm();
         delay(15);
     }
-    if (r[0] > r[1]) std::swap(r[0], r[1]);
-    if (r[1] > r[2]) std::swap(r[1], r[2]);
-    if (r[0] > r[1]) std::swap(r[0], r[1]);
+    if (r[0] > r[1]) { long t = r[0]; r[0] = r[1]; r[1] = t; }
+    if (r[1] > r[2]) { long t = r[1]; r[1] = r[2]; r[2] = t; }
+    if (r[0] > r[1]) { long t = r[0]; r[0] = r[1]; r[1] = t; }
     return r[1];
 }
 
@@ -60,7 +61,8 @@ void startSong() {
     player.playMp3Folder(track);  // /mp3/0001.mp3, /mp3/0002.mp3, ...
     playing = true;
     songStartedAt = millis();
-    Serial.printf("Playing track %d\n", track);
+    Serial.print("Playing track ");
+    Serial.println(track);
 }
 
 void finishSong() {
@@ -77,9 +79,9 @@ void setup() {
     pinMode(PIN_TRIG, OUTPUT);
     pinMode(PIN_ECHO, INPUT);
     pinMode(PIN_BUSY, INPUT_PULLUP);
-    randomSeed(esp_random());
+    randomSeed(analogRead(A0));  // A0 is unused here; its floating noise seeds the RNG
 
-    dfSerial.begin(9600, SERIAL_8N1, PIN_DF_RX, PIN_DF_TX);
+    dfSerial.begin(9600);
     delay(1000);  // the DFPlayer needs a moment after power-up to read the SD card
     while (!player.begin(dfSerial)) {
         Serial.println("DFPlayer not found: check wiring and the SD card. Retrying...");
@@ -89,7 +91,9 @@ void setup() {
 
     int files = player.readFileCountsInFolder(0);  // not reliable on every DFPlayer clone
     if (files > 0) trackCount = files;
-    Serial.printf("BirdBox ready, %d songs\n", trackCount);
+    Serial.print("BirdBox ready, ");
+    Serial.print(trackCount);
+    Serial.println(" songs");
 }
 
 void loop() {
@@ -109,6 +113,9 @@ void loop() {
     lastMeasureAt = now;
 
     long cm = readDistanceFiltered();
+    Serial.print("dist=");
+    Serial.print(cm);
+    Serial.println(" cm");
     bool close = cm > 0 && cm < TRIGGER_DISTANCE_CM;
     closeReadings = close ? closeReadings + 1 : 0;
     if (closeReadings >= TRIGGER_CONFIRMATIONS) startSong();
